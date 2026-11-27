@@ -1,0 +1,104 @@
+﻿@{
+    ViewData["Title"] = "Family records";
+}
+
+<section class="family-header">
+    <div>
+        <p class="eyebrow">Private family records</p>
+        <h1>Family details</h1>
+        <p class="text-secondary">Keep biographical details together and export a JSON copy at any time.</p>
+    </div>
+    <a class="btn btn-outline-primary" href="/api/people/export">Export JSON</a>
+</section>
+
+<section class="card shadow-sm mb-4" aria-labelledby="editor-heading">
+    <div class="card-body">
+        <h2 class="h4" id="editor-heading">Add a person</h2>
+        <form id="person-form">
+            <input id="person-id" type="hidden" />
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="person-name">Name</label>
+                    <input class="form-control" id="person-name" name="name" maxlength="120" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="person-relationship">Relationship</label>
+                    <input class="form-control" id="person-relationship" name="relationship" maxlength="100" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="person-side">Family branch</label>
+                    <select class="form-select" id="person-side" name="side">
+                        <option>Father's side</option>
+                        <option>Mother's side</option>
+                        <option>Spouse's family</option>
+                        <option>Your family</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="person-gender">Gender (optional)</label>
+                    <select class="form-select" id="person-gender" name="gender">
+                        <option value="">Not specified</option>
+                        <option>Female</option>
+                        <option>Male</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="person-birth-year">Birth year</label>
+                    <input class="form-control" id="person-birth-year" name="birthYear" type="number" min="1" max="9999" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="person-place">Place</label>
+                    <input class="form-control" id="person-place" name="place" maxlength="160" />
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <label class="form-check mb-2">
+                        <input class="form-check-input" id="person-deceased" name="deceased" type="checkbox" />
+                        <span class="form-check-label">Mark as deceased</span>
+                    </label>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="person-death-year">Death year</label>
+                    <input class="form-control" id="person-death-year" name="deathYear" type="number" min="1" max="9999" />
+                </div>
+                <div class="col-md-9">
+                    <label class="form-label" for="person-notes">Notes</label>
+                    <textarea class="form-control" id="person-notes" name="notes" rows="2" maxlength="1000"></textarea>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+                <button class="btn btn-primary" id="save-person" type="submit">Save person</button>
+                <button class="btn btn-outline-secondary" id="cancel-edit" type="button" hidden>Cancel edit</button>
+            </div>
+        </form>
+        <p id="page-status" class="mt-3 mb-0 small" role="status" aria-live="polite"></p>
+    </div>
+</section>
+
+<section aria-labelledby="people-heading">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h4 mb-0" id="people-heading">People</h2>
+        <span class="text-secondary small" id="people-count">Loading…</span>
+    </div>
+    <div class="table-responsive card shadow-sm">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Relationship</th>
+                    <th>Branch</th>
+                    <th>Status</th>
+                    <th>Years</th>
+                    <th>Place / notes</th>
+                    <th><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody id="people-rows"></tbody>
+        </table>
+        <p class="empty-state text-secondary p-4 mb-0" id="empty-state">No people saved yet. Add a person above to get started.</p>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/family-people.js" asp-append-version="true"></script>
+}
