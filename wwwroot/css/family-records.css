@@ -178,6 +178,17 @@ body {
     font: inherit;
 }
 
+.editor-field select[multiple] {
+    min-height: 112px;
+    padding: 5px;
+}
+
+.field-help {
+    color: var(--family-muted);
+    font-size: 11px;
+    font-weight: 400;
+}
+
 .search-wrap input {
     padding: 0 11px 0 34px;
 }
@@ -461,6 +472,16 @@ body {
     color: var(--family-ink);
 }
 
+.person-entry-action.danger-button {
+    margin-left: 0;
+    color: #a6433a;
+}
+
+.person-entry-action.danger-button:hover {
+    border-color: #a6433a;
+    color: #a6433a;
+}
+
 .partner-link {
     position: absolute;
     z-index: 3;
@@ -544,16 +565,28 @@ body {
     line-height: 1.2;
 }
 
-.card-relation,
-.card-child-of {
+.gender-mark {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 15px;
+    font-style: normal;
+    line-height: 1;
+    vertical-align: -1px;
+}
+
+.gender-mark.male {
+    color: #2877b9;
+}
+
+.gender-mark.female {
+    color: #c65582;
+}
+
+.card-relation {
     margin-top: 3px;
     color: var(--family-muted);
     font-size: 10px;
     line-height: 1.2;
-}
-
-.card-child-of {
-    margin-top: 4px;
 }
 
 .memorial-label {

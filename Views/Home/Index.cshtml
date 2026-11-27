@@ -73,7 +73,7 @@
                     <tr>
                         <th>Name</th>
                         <th>Relationship</th>
-                        <th>Child of</th>
+                        <th>Parents</th>
                         <th>Partner(s)</th>
                         <th>Branch</th>
                         <th>Status</th>
@@ -96,6 +96,8 @@
             <span class="legend-item"><i class="swatch me"></i>Your family</span>
             <span class="legend-item"><i class="swatch spouse"></i>Spouse's family</span>
             <span class="legend-item"><i class="swatch deceased"></i>Deceased</span>
+            <span class="legend-item"><i class="gender-mark male" aria-hidden="true">♂</i>Male</span>
+            <span class="legend-item"><i class="gender-mark female" aria-hidden="true">♀</i>Female</span>
         </div>
         <div class="legend-group">
             <span class="legend-label">Connections</span>
@@ -130,8 +132,9 @@
                         </select>
                     </div>
                     <div class="editor-field">
-                        <label for="person-child-of">Child of</label>
-                        <input id="person-child-of" name="childOf" maxlength="240" />
+                        <label for="person-child-of">Parents</label>
+                        <select id="person-child-of" name="childOf" multiple size="4" aria-describedby="parents-help"></select>
+                        <span id="parents-help" class="field-help">Choose the parent(s) this person is a child of to connect them in the tree. Leave blank if unknown; use Ctrl or Command to choose more than one.</span>
                     </div>
                     <div class="editor-field">
                         <label for="person-partners">Partner(s)</label>

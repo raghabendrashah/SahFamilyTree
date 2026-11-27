@@ -18,6 +18,7 @@
         query: "",
         relationshipMode: true,
         collapsed: new Set(),
+        measuredHeights: new Map(),
         scale: 1,
         view: "tree",
         branch: "all",
@@ -84,6 +85,48 @@
         return cell;
     }
 
+    function addGenderMark(container, gender) {
+        if (gender !== "Male" && gender !== "Female") return;
+        const mark = document.createElement("span");
+        mark.className = `gender-mark ${gender.toLowerCase()}`;
+        mark.textContent = gender === "Male" ? "♂" : "♀";
+        mark.setAttribute("role", "img");
+        mark.setAttribute("aria-label", gender);
+        container.append(mark);
+    }
+
+    function addPersonNameCell(row, person) {
+        const cell = document.createElement("td");
+        cell.append(document.createTextNode(person.name));
+        addGenderMark(cell, person.gender);
+        row.append(cell);
+    }
+
+    function fillParentsSelect(excludedId = "", selectedIds = []) {
+        const select = document.getElementById("person-child-of");
+        const selected = new Set(selectedIds);
+        select.replaceChildren();
+        const candidates = state.people
+            .filter((person) => person.id !== excludedId)
+            .sort((left, right) => left.name.localeCompare(right.name));
+
+        if (!candidates.length) {
+            const option = document.createElement("option");
+            option.disabled = true;
+            option.textContent = "No other people saved yet";
+            select.append(option);
+            return;
+        }
+
+        for (const person of candidates) {
+            const option = document.createElement("option");
+            option.value = person.id;
+            option.textContent = `${person.name} — ${sideLabel(person.side)}`;
+            option.selected = selected.has(person.id);
+            select.append(option);
+        }
+    }
+
     function personMatchesQuery(person) {
         return !state.query || person.name.toLocaleLowerCase().includes(state.query.toLocaleLowerCase());
     }
@@ -110,9 +153,10 @@
 
         for (const person of people) {
             const row = document.createElement("tr");
-            addCell(row, person.name);
+            addPersonNameCell(row, person);
             addCell(row, person.relationship || sideLabel(person.side));
-            addCell(row, person.childOf);
+            addCell(row, resolveMentionedPeople(person.childOf, person.id, person.side)
+                .map((parent) => parent.name).join(" & "));
             addCell(row, person.partners);
             addCell(row, sideLabel(person.side));
             addCell(row, person.deceased ? `Deceased${person.deathYear ? ` · ${person.deathYear}` : ""}` : "Living");
@@ -338,7 +382,8 @@
                 24 + columns * 164 + Math.max(0, columns - 1) * 8,
                 24 + family.partnerIds.length * 182
             ),
-            height: state.collapsed.has(family.id) ? 142 : visibleChildren.length ? 180 + rows * 132 : 168,
+            height: state.measuredHeights.get(family.id)
+                ?? (state.collapsed.has(family.id) ? 142 : visibleChildren.length ? 180 + rows * 132 : 168),
             columns,
             rows,
             visibleChildren
@@ -441,16 +486,14 @@
         }
         const name = document.createElement("span");
         name.className = "card-name";
-        name.textContent = person.name;
+        name.append(document.createTextNode(person.name));
+        addGenderMark(name, person.gender);
         const relationship = document.createElement("span");
         relationship.className = "card-relation";
         relationship.textContent = state.relationshipMode
             ? person.relationship || sideLabel(person.side)
             : sideLabel(person.side);
-        const childOf = document.createElement("span");
-        childOf.className = "card-child-of";
-        childOf.textContent = person.childOf || "Parentage not known";
-        card.append(name, relationship, childOf);
+        card.append(name, relationship);
         if (!person.birthYear && !person.place && !person.notes) {
             const hint = document.createElement("span");
             hint.className = "add-hint";
@@ -474,6 +517,16 @@
             });
             actions.append(button);
         }
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "person-entry-action danger-button";
+        remove.textContent = "Delete";
+        remove.setAttribute("aria-label", `Delete ${person.name}`);
+        remove.addEventListener("click", (event) => {
+            event.stopPropagation();
+            deletePerson(person);
+        });
+        actions.append(remove);
         entry.append(card, actions);
         return entry;
     }
@@ -661,6 +714,25 @@
             }
         }
 
+        let dimensionsChanged = false;
+        const unitsById = new Map([...treeCanvas.querySelectorAll(".family-unit")]
+            .map((unit) => [unit.dataset.familyId, unit]));
+        for (const node of state.positions.values()) {
+            const unit = unitsById.get(node.family.id);
+            if (!unit) continue;
+            unit.style.height = "auto";
+            const measuredHeight = unit.offsetHeight;
+            unit.style.height = `${node.height}px`;
+            if (measuredHeight !== node.height) {
+                state.measuredHeights.set(node.family.id, measuredHeight);
+                dimensionsChanged = true;
+            }
+        }
+        if (dimensionsChanged) {
+            renderTree();
+            return;
+        }
+
         const visibleIds = new Set();
         for (const node of state.positions.values()) {
             visiblePeopleForFamily(node.family).forEach((person) => visibleIds.add(person.id));
@@ -688,6 +760,7 @@
 
     function resetForm() {
         form.reset();
+        fillParentsSelect();
         state.relationshipIntent = null;
         document.getElementById("person-id").value = "";
         document.getElementById("editor-heading").textContent = "Add a person";
@@ -698,23 +771,21 @@
 
     function beginRelatedPerson(person, relationship) {
         resetForm();
-        const parentNames = relationship === "child"
-            ? [person, ...getPartnerIds(person)
-                .map((id) => state.people.find((candidate) => candidate.id === id))
-                .filter(Boolean)]
+        const parentIds = relationship === "child"
+            ? [person.id, ...getPartnerIds(person)]
+            : [];
+        const existingParents = relationship === "parent"
+            ? resolveMentionedPeople(person.childOf, person.id, person.side)
                 .map((parent) => parent.name)
-            : resolveMentionedPeople(person.childOf, person.id, person.side)
-                .map((parent) => parent.name);
+            : [];
         state.relationshipIntent = {
             type: relationship,
             personId: person.id,
-            existingParents: relationship === "parent" ? parentNames : []
+            existingParents
         };
+        fillParentsSelect("", parentIds);
         document.getElementById("person-name").value = "";
         document.getElementById("person-relationship").value = relationship === "child" ? "Child" : "Parent";
-        document.getElementById("person-child-of").value = relationship === "child"
-            ? parentNames.join(" & ")
-            : "";
         document.getElementById("person-partners").value = "";
         document.getElementById("person-side").value = person.side;
         document.getElementById("editor-heading").textContent =
@@ -731,7 +802,9 @@
         document.getElementById("person-id").value = person.id;
         document.getElementById("person-name").value = person.name;
         document.getElementById("person-relationship").value = person.relationship;
-        document.getElementById("person-child-of").value = person.childOf;
+        const parentIds = resolveMentionedPeople(person.childOf, person.id, person.side)
+            .map((parent) => parent.id);
+        fillParentsSelect(person.id, parentIds);
         document.getElementById("person-partners").value = person.partners;
         document.getElementById("person-side").value = person.side;
         document.getElementById("person-gender").value = person.gender || "";
@@ -766,7 +839,9 @@
         const input = {
             name: String(data.get("name")).trim(),
             relationship: String(data.get("relationship")).trim(),
-            childOf: String(data.get("childOf")).trim(),
+            childOf: Array.from(document.getElementById("person-child-of").selectedOptions)
+                .map((option) => state.people.find((person) => person.id === option.value)?.name)
+                .filter(Boolean).join(" & "),
             partners: String(data.get("partners")).trim(),
             side: String(data.get("side")),
             gender: String(data.get("gender")) || null,
@@ -899,6 +974,7 @@
 
     async function loadPeople() {
         state.people = await request("/api/people");
+        fillParentsSelect();
         createFamilies();
         renderViews();
         if (!state.initialized) {
