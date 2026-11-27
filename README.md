@@ -12,4 +12,6 @@ Open the localhost URL printed by ASP.NET Core. The database is created automati
 
 Use **Export JSON** to download the records currently in the database. The export contains the saved people and their editable details.
 
-This starter project contains no family records. Keep real family data out of source control and do not expose the app publicly without adding authentication and access controls.
+The home page shows saved people as an interactive family tree, with a list view, search, branch filters, and zoom controls. Tree connections are inferred by matching names in **Child of** and **Partner(s)** to saved people, so use their exact names when entering those fields. Select a person card to edit that record, or use **Add child** / **Add parent** beneath a card (also available in the people list) to create a related record.
+
+A fresh database contains no family records. Keep real family data out of source control and do not expose the app publicly without adding authentication and access controls.

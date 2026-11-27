@@ -30,6 +30,23 @@ public sealed class PeopleController(FamilyDatabase database) : ControllerBase
         return CreatedAtAction(nameof(Get), new { id = person.Id }, person);
     }
 
+    [HttpPost("{childId}/parents")]
+    public async Task<ActionResult<PersonRecord>> AddParent(
+        string childId,
+        AddParentInput input,
+        CancellationToken cancellationToken)
+    {
+        var parent = ToRecord(Guid.NewGuid().ToString("N"), input.Parent);
+        var created = await database.AddParentAsync(
+            childId,
+            parent,
+            input.ExistingParents,
+            cancellationToken);
+        return created is null
+            ? NotFound()
+            : CreatedAtAction(nameof(Get), new { id = created.Id }, created);
+    }
+
     [HttpPut("{id}")]
     public async Task<ActionResult<PersonRecord>> Update(string id, PersonInput input)
     {

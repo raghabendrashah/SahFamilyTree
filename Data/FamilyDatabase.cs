@@ -104,6 +104,54 @@ public sealed class FamilyDatabase
         await command.ExecuteNonQueryAsync();
     }
 
+    public async Task<PersonRecord?> AddParentAsync(
+        string childId,
+        PersonRecord parent,
+        string existingParents,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenConnectionAsync();
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+
+        await using var childCommand = connection.CreateCommand();
+        childCommand.Transaction = (SqliteTransaction)transaction;
+        childCommand.CommandText = SelectPeopleSql + " WHERE Id = $id;";
+        childCommand.Parameters.AddWithValue("$id", childId);
+        await using var reader = await childCommand.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            await reader.DisposeAsync();
+            await transaction.RollbackAsync(cancellationToken);
+            return null;
+        }
+
+        var child = ReadPerson(reader);
+        await reader.DisposeAsync();
+
+        await using var insertCommand = connection.CreateCommand();
+        insertCommand.Transaction = (SqliteTransaction)transaction;
+        insertCommand.CommandText = """
+            INSERT INTO People (Id, Name, Relationship, ChildOf, Partners, Side, Gender, Deceased, BirthYear, DeathYear, Place, Notes)
+            VALUES ($id, $name, $relationship, $childOf, $partners, $side, $gender, $deceased, $birthYear, $deathYear, $place, $notes);
+            """;
+        AddPersonParameters(insertCommand, parent);
+        await insertCommand.ExecuteNonQueryAsync(cancellationToken);
+
+        var parentNames = existingParents
+            .Split('&', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Append(parent.Name)
+            .Distinct(StringComparer.OrdinalIgnoreCase);
+        await using var updateCommand = connection.CreateCommand();
+        updateCommand.Transaction = (SqliteTransaction)transaction;
+        updateCommand.CommandText = "UPDATE People SET ChildOf = $childOf WHERE Id = $id;";
+        updateCommand.Parameters.AddWithValue("$childOf", string.Join(" & ", parentNames));
+        updateCommand.Parameters.AddWithValue("$id", child.Id);
+        await updateCommand.ExecuteNonQueryAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+        return parent;
+    }
+
     public async Task<bool> UpdateAsync(PersonRecord person)
     {
         await using var connection = await OpenConnectionAsync();
