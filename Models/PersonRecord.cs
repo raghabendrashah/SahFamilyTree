@@ -4,6 +4,8 @@ public sealed record PersonRecord(
     string Id,
     string Name,
     string Relationship,
+    string ChildOf,
+    string Partners,
     string Side,
     string? Gender,
     bool Deceased,

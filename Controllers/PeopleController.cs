@@ -59,6 +59,8 @@ public sealed class PeopleController(FamilyDatabase database) : ControllerBase
         id,
         input.Name.Trim(),
         input.Relationship.Trim(),
+        input.ChildOf.Trim(),
+        input.Partners.Trim(),
         input.Side.Trim(),
         string.IsNullOrWhiteSpace(input.Gender) ? null : input.Gender.Trim(),
         input.Deceased,

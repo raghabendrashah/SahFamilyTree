@@ -48,6 +48,8 @@
             row.dataset.personId = person.id;
             addCell(row, person.name);
             addCell(row, person.relationship);
+            addCell(row, person.childOf);
+            addCell(row, person.partners);
             addCell(row, person.side);
             addCell(row, person.deceased ? `Deceased${person.deathYear ? ` · ${person.deathYear}` : ""}` : "Living");
             addCell(row, [person.birthYear, person.deathYear].filter(Boolean).join(" – "));
@@ -83,6 +85,8 @@
         document.getElementById("person-id").value = person.id;
         document.getElementById("person-name").value = person.name;
         document.getElementById("person-relationship").value = person.relationship;
+        document.getElementById("person-child-of").value = person.childOf;
+        document.getElementById("person-partners").value = person.partners;
         document.getElementById("person-side").value = person.side;
         document.getElementById("person-gender").value = person.gender || "";
         document.getElementById("person-birth-year").value = person.birthYear || "";
@@ -103,6 +107,8 @@
         const input = {
             name: String(data.get("name")).trim(),
             relationship: String(data.get("relationship")).trim(),
+            childOf: String(data.get("childOf")).trim(),
+            partners: String(data.get("partners")).trim(),
             side: String(data.get("side")),
             gender: String(data.get("gender")) || null,
             deceased: document.getElementById("person-deceased").checked,

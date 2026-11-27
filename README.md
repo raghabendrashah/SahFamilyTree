@@ -1,6 +1,6 @@
 # Sah Family Tree
 
-An ASP.NET Core MVC family-record application. Person details are stored in a local SQLite database and can be exported as a JSON file.
+An ASP.NET Core MVC family-record application. Person details, relationships, parentage, and partners are stored in a local SQLite database and can be exported as a JSON file.
 
 ## Run locally
 

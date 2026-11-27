@@ -10,6 +10,12 @@ public sealed class PersonInput
     [StringLength(100)]
     public string Relationship { get; set; } = "";
 
+    [StringLength(240)]
+    public string ChildOf { get; set; } = "";
+
+    [StringLength(300)]
+    public string Partners { get; set; } = "";
+
     [StringLength(60)]
     public string Side { get; set; } = "Family";
 

@@ -30,6 +30,8 @@ public sealed class FamilyDatabase
                 Id TEXT NOT NULL PRIMARY KEY,
                 Name TEXT NOT NULL,
                 Relationship TEXT NOT NULL,
+                ChildOf TEXT NOT NULL DEFAULT '',
+                Partners TEXT NOT NULL DEFAULT '',
                 Side TEXT NOT NULL,
                 Gender TEXT NULL,
                 Deceased INTEGER NOT NULL,
@@ -40,6 +42,29 @@ public sealed class FamilyDatabase
             );
             """;
         await command.ExecuteNonQueryAsync();
+
+        await using var columnsCommand = connection.CreateCommand();
+        columnsCommand.CommandText = "PRAGMA table_info(People);";
+        await using var reader = await columnsCommand.ExecuteReaderAsync();
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        while (await reader.ReadAsync())
+        {
+            columns.Add(reader.GetString(1));
+        }
+
+        await reader.DisposeAsync();
+        if (!columns.Contains("ChildOf"))
+        {
+            await using var migration = connection.CreateCommand();
+            migration.CommandText = "ALTER TABLE People ADD COLUMN ChildOf TEXT NOT NULL DEFAULT '';";
+            await migration.ExecuteNonQueryAsync();
+        }
+        if (!columns.Contains("Partners"))
+        {
+            await using var migration = connection.CreateCommand();
+            migration.CommandText = "ALTER TABLE People ADD COLUMN Partners TEXT NOT NULL DEFAULT '';";
+            await migration.ExecuteNonQueryAsync();
+        }
     }
 
     public async Task<IReadOnlyList<PersonRecord>> GetAllAsync()
@@ -72,8 +97,8 @@ public sealed class FamilyDatabase
         await using var connection = await OpenConnectionAsync();
         await using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO People (Id, Name, Relationship, Side, Gender, Deceased, BirthYear, DeathYear, Place, Notes)
-            VALUES ($id, $name, $relationship, $side, $gender, $deceased, $birthYear, $deathYear, $place, $notes);
+            INSERT INTO People (Id, Name, Relationship, ChildOf, Partners, Side, Gender, Deceased, BirthYear, DeathYear, Place, Notes)
+            VALUES ($id, $name, $relationship, $childOf, $partners, $side, $gender, $deceased, $birthYear, $deathYear, $place, $notes);
             """;
         AddPersonParameters(command, person);
         await command.ExecuteNonQueryAsync();
@@ -85,7 +110,8 @@ public sealed class FamilyDatabase
         await using var command = connection.CreateCommand();
         command.CommandText = """
             UPDATE People
-            SET Name = $name, Relationship = $relationship, Side = $side, Gender = $gender,
+            SET Name = $name, Relationship = $relationship, ChildOf = $childOf, Partners = $partners,
+                Side = $side, Gender = $gender,
                 Deceased = $deceased, BirthYear = $birthYear, DeathYear = $deathYear,
                 Place = $place, Notes = $notes
             WHERE Id = $id;
@@ -115,6 +141,8 @@ public sealed class FamilyDatabase
         command.Parameters.AddWithValue("$id", person.Id);
         command.Parameters.AddWithValue("$name", person.Name);
         command.Parameters.AddWithValue("$relationship", person.Relationship);
+        command.Parameters.AddWithValue("$childOf", person.ChildOf);
+        command.Parameters.AddWithValue("$partners", person.Partners);
         command.Parameters.AddWithValue("$side", person.Side);
         command.Parameters.AddWithValue("$gender", (object?)person.Gender ?? DBNull.Value);
         command.Parameters.AddWithValue("$deceased", person.Deceased ? 1 : 0);
@@ -129,13 +157,15 @@ public sealed class FamilyDatabase
         reader.GetString(1),
         reader.GetString(2),
         reader.GetString(3),
-        reader.IsDBNull(4) ? null : reader.GetString(4),
-        reader.GetInt32(5) != 0,
-        reader.IsDBNull(6) ? null : reader.GetInt32(6),
-        reader.IsDBNull(7) ? null : reader.GetInt32(7),
-        reader.GetString(8),
-        reader.GetString(9));
+        reader.GetString(4),
+        reader.GetString(5),
+        reader.IsDBNull(6) ? null : reader.GetString(6),
+        reader.GetInt32(7) != 0,
+        reader.IsDBNull(8) ? null : reader.GetInt32(8),
+        reader.IsDBNull(9) ? null : reader.GetInt32(9),
+        reader.GetString(10),
+        reader.GetString(11));
 
     private const string SelectPeopleSql =
-        "SELECT Id, Name, Relationship, Side, Gender, Deceased, BirthYear, DeathYear, Place, Notes FROM People";
+        "SELECT Id, Name, Relationship, ChildOf, Partners, Side, Gender, Deceased, BirthYear, DeathYear, Place, Notes FROM People";
 }
